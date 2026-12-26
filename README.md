@@ -1,93 +1,31 @@
-# RecordingAlert
-This is a small OBS script that makes OBS play a sound and/or speak a message when you start, stop, pause or resume recording, as well as the wav files it needs. Windows only.
+# RecordingAlert（Steam 音效扩展）
 
-# How To Set It Up
-- Download RecordingAlert.zip from here: [https://github.com/hallowedthings/RecordingAlert/releases/tag/V1.1.0](https://github.com/hallowedthings/RecordingAlert/releases/tag/v1.1.0)  
-- Unzip it and then copy and paste the "Beep" folder to `C:\Program Files\obs-studio\obs-plugins`.  
-- (Optional, skip this step if it doesn't apply to you) If your OBS installation is in a custom location or in a different drive from C:, or if you just want to use your own audio files, you'll need to edit the lua script to point to the right destination. Right click it and open it with a text editor like Notepad or an IDE like Visual Studio Code. Update these to match the names/locations of the audio files (The files **MUST** be `.wav` because this is what the Windows API's PlaySoundA function supports, so if they're `.mp3s` or something else you'll need to convert them first. The backslashes need to be escaped within the actual code, hence the double backslashes in the lua file):
+这是基于 hallowedthings/RecordingAlert 的 Windows OBS Lua 脚本，为开始、停止、暂停、恢复录制和添加章节标记提供不同的提示音。Beep 文件夹内置 Steam 原生音效：开始、停止和高光标记音，以及用于暂停和恢复的开关关闭、开启音。
 
-```lua
-local start_chime  = "C:\\Program Files\\obs-studio\\obs-plugins\\Beep\\start.wav"
-local stop_chime   = "C:\\Program Files\\obs-studio\\obs-plugins\\Beep\\stop.wav"
-local pause_chime  = "C:\\Program Files\\obs-studio\\obs-plugins\\Beep\\pause.wav"
-local resume_chime = "C:\\Program Files\\obs-studio\\obs-plugins\\Beep\\resume.wav"
-```
+## 环境
 
-For example:
+Windows 和 OBS Studio；此版本在 OBS Studio 33 / LuaJIT 下使用。脚本不注册热键，也不更改 OBS 输出设置。
 
-```lua
-local start_chime  = "D:\\Program Files (x86)\\obs-studio\\obs-plugins\\Myownmusic\\naviheylisten.wav"
-local stop_chime   = "E:\\Users\\me\\Music\\whatthedogdoin.wav"
-local pause_chime  = "E:\\Users\\me\\Music\\pause.wav"
-local resume_chime = "E:\\Users\\me\\Music\\resume.wav"
-```
+## 安装
 
-- **IMPORTANT: Configurable Toggles**  
-  - I've added the option to toggle the chimes and Windows' inbuilt text to speech. At the top of the script you’ll find two booleans you can set to `true` or `false`. For example, if you only want the text to speech feature, you can turn the chimes off and turn the speech on. The speech is off by default. I've also added the option to toggle a shutter sound for screenshots, which is on by default (please see the troubleshooting section below for more information; due to the way OBS works, this is only available for some types of screenshots):
+在仓库页面选择 Code → Download ZIP，解压到稳定的位置。保持 recording_alert.lua 和 Beep 文件夹在同一目录，保留 Beep 中五个 WAV 文件的名称。
 
-```lua
-local enable_chimes = true   -- set to false to disable .wav chimes
-local enable_tts    = true   -- set to false to disable spoken announcements
-local enable_ss     = true    -- change this to false to disable the screenshot sound
-```
-  - You can also toggle the words by changing the text in quotes under "OBS event callback". For example, if you change "Recording started", Windows will say whatever you change it to when you start recording.
-```lua
-if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED then
-        if enable_chimes then play_sound(start_chime) end
-        speak("Recording started")
-```
-- Install the script from inside OBS:  
-  - Open OBS  
-  - Go to **Tools > Scripts**  
-  - In the Scripts dialog, click the **+** button (add script)  
-  - Locate `recording_alert.lua` and select it  
-  - Close the Scripts window (the script should now be active)
+打开 OBS，选择“工具 → 脚本”，点击“+”，选择解压后的 recording_alert.lua。脚本出现后即可使用；移动文件后需要重新加载脚本。
 
-- Voila, it should be working now, and should play a sound and/or speak a message when you start, stop, pause or resume recording. You can stop guessing whether you messed up now lol
+在 OBS“设置 → 快捷键”中自行设置开始、停止、暂停、恢复录制及添加章节标记的快捷键。脚本不会自动设置或覆盖这些快捷键。
 
-# How It Works, For Those Who Care
-- **LuaJIT and FFI**  
-  OBS on Windows ships with LuaJIT, which lets Lua scripts call native Windows functions directly via the FFI (Foreign Function Interface).
+## 使用
 
-- **winmm.dll**  
-  The script explicitly loads `winmm.dll` (a standard Windows library) which contains the PlaySoundA function.
+使用 OBS 的录制按钮或已设置的快捷键操作录制，脚本会随状态变化播放对应音效。添加章节标记需使用 OBS 支持章节的录制格式；录制中成功添加标记后会播放提示音，可能有短暂延迟。
 
-- **PlaySoundA Function**  
-  PlaySoundA can play `.wav` files asynchronously without opening any external program.  
-  The flags `SND_ASYNC`, `SND_NOWAIT`, etc. ensure there’s no pop-up or blocking behavior.
+在 OBS 的脚本窗口选中 recording_alert.lua，可使用测试按钮试听各提示音。提示音使用 Windows 播放设备；是否进入录制文件取决于 OBS 的音频采集和路由设置。
 
-- **SAPI.SpVoice (TTS)**  
-  We initialize COM and create a `SAPI.SpVoice` instance via `ole32`/`oleaut32` to speak simple phrases when `enable_tts` is true.
+## 故障排查
 
-- **OBS Event Callback**  
-  When OBS starts, stops, pauses or resumes recording, it triggers specific “frontend events.”  
-  The script’s `on_event` function checks for:  
-  - `OBS_FRONTEND_EVENT_RECORDING_STARTED`  
-  - `OBS_FRONTEND_EVENT_RECORDING_STOPPED`  
-  - `OBS_FRONTEND_EVENT_RECORDING_PAUSED`  
-  - `OBS_FRONTEND_EVENT_RECORDING_UNPAUSED`
+没有声音：检查 Lua 文件与 Beep 是否相邻、五个 WAV 文件是否完整，再用脚本测试按钮试听并检查 Windows 输出设备和音量。还可查看 OBS 脚本日志。
 
-  For each event, it calls `play_sound()` with the appropriate chime (if `enable_chimes` is true) and `speak("...")` with the corresponding phrase (if `enable_tts` is true).  
-  As a result, you get an audible and/or spoken notification whenever your recording status changes, all within OBS, with no external player or popup.
+章节没有提示：确认正在录制、所选格式支持章节，且 OBS 已成功添加章节标记。暂停或停止期间不会播放章节提示。
 
-# Troubleshooting & Tips
-- **No Sound?**  
-  - Double-check the `.wav` file paths. Ensure the backslashes are escaped correctly (`\\`).  
-  - Confirm your `.wav` files are valid by playing them in a media player.  
-  - Check OBS’s Log (under **Help > Log Files > View Current Log**) for any Lua or path errors.
- 
-  - **Wrong File Format**  
-  - If your `.wav` files are actually compressed or incorrectly encoded, PlaySoundA may not play them. Use standard 16-bit PCM WAV or try a different conversion method.
+## 来源
 
-- **Administrator Privileges**  
-  - Not usually necessary. But if you run into permissions issues, try launching OBS as an Administrator.
- 
-  - **No screenshot sounds or lagging screenshot sound**  
-  - This release adds a sound for Screenshot Output only, not Screenshot Selected Source. Unfortunately, OBS doesn't expose an API hook for Screenshot Selected Source, so the script can't tell what source you're focused on and trigger a matching sound. You might also notice a small delay between pressing the screenshot hotkey and hearing the sound, especially at higher resolutions. This is normal -- the screenshot isn't instant because OBS still has to render and write the image, unlike tools such as Nvidia Shadowplay that can grab frames directly from the GPU/frame buffer.
- 
-  - **Anyway...**  
-
-- **Is FFI Missing or Disabled?**  
-  - If OBS complains about `ffi` not being available, your OBS build may not support LuaJIT FFI by default. This is rare in official OBS releases for Windows but can happen in certain custom builds.
-
-And that's about it.
+上游项目：https://github.com/hallowedthings/RecordingAlert 。脚本许可证见仓库中的 LICENSE。Steam 音效来自 Steam 客户端；Steam 是 Valve 的商标。
